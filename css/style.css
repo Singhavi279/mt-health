@@ -111,6 +111,18 @@ h1, h2, h3, h4 {
 h2 { font-size: clamp(1.75rem, 4.2vw, 2.75rem); max-width: 24ch; }
 h3 { font-size: 1.25rem; font-weight: 700; }
 
+/* Mid-size desktop windows, 1020-1439px wide. Most Windows laptops land here
+   (1600 or 1920 screens at 125%/150% scaling, or browser zoom), so the type
+   is about 6% smaller, headings about 10% smaller and section spacing tighter.
+   The page then has the same open feel as on a Mac. Every font size is in
+   rem, so the root size carries the change. Phones, tablets and screens
+   1440px and wider are not affected. */
+@media (min-width: 1020px) and (max-width: 1439px) {
+  html { font-size: 93.75%; }
+  :root { --section: clamp(56px, 7vw, 88px); }
+  h2 { font-size: clamp(1.75rem, 3.4vw, 2.6rem); }
+}
+
 p { margin: 0 0 1em; text-wrap: pretty; }
 a { color: inherit; overflow-wrap: anywhere; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
@@ -475,23 +487,6 @@ button { font: inherit; }
 }
 
 /* 7. Summit page sections -------------------------------------------------- */
-/* about */
-.editorial { background: var(--cream); border-block: 1px solid rgba(201, 154, 46, .25); }
-.ed-grid { display: grid; gap: 32px; }
-.ed-side { display: grid; gap: 14px; align-content: start; }
-.ed-side .eyebrow { margin: 0; }
-.ed-mark { width: min(200px, 60%); }
-.ed-meta { margin: 0; font: 700 .78rem/1.6 var(--font-head); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.ed-main h2 { margin-bottom: 24px; }
-.ed-pull { margin: 0 0 28px; padding: 8px 0 8px 20px; border-left: 5px solid var(--gold-300); }
-.ed-pull p { margin: 0; font: 600 clamp(1.15rem, 2.4vw, 1.5rem)/1.4 var(--font-head); color: var(--navy-900); }
-.ed-main > p { max-width: 62ch; font-size: 1.15rem; line-height: 1.7; }
-
-@media (min-width: 1020px) {
-  .ed-grid { grid-template-columns: minmax(240px, .38fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 80px); }
-  .ed-side { position: sticky; top: calc(var(--hdr) + 24px); align-self: start; }
-}
-
 /* five themes (also "why nominate" and "judging process" on the Awards page) */
 #themes { background: linear-gradient(180deg, var(--lilac), #fff); }
 .themes { display: grid; gap: var(--gap); }
@@ -578,7 +573,7 @@ button { font: inherit; }
 @media (min-width: 1020px) { .reg-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 64px; } }
 
 /* 8. Awards page sections -------------------------------------------------- */
-/* overview */
+/* overview with photo: Awards #overview and Summit #about share this layout */
 .ov-grid { display: grid; gap: 40px; align-items: center; }
 .ov-grid .sec-head { margin-bottom: 28px; }
 .ov-photo { overflow: hidden; border-radius: var(--r-lg); background: #e3edf5; box-shadow: var(--shadow); aspect-ratio: 1000 / 667; }

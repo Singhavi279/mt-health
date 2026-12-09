@@ -36,6 +36,7 @@ Copy the folder as it is to the web root (`/mt-health/` on timeslanguages.in). A
 ## Conventions
 
 - **Layout:** one container width (`--wrap`, 1160px) is used by the header and every section, so everything lines up on one left and right edge. Breakpoints are 560, 760, 1020 and 1180 px, mobile first. Do not add new widths per section.
+- **Mid-size desktops (1020-1439px):** the root font size drops to 93.75% and section spacing tightens, so Windows laptops at 125%/150% scaling look as open as a Mac. Keep font sizes in rem so this keeps working.
 - **Fonts:** Montserrat (headings) and Mukta (body) from Google Fonts, with Segoe UI and system fonts as fallback.
 - **Cache busting:** the CSS and JS links carry `?v=YYYYMMDDx`. Change that value in both HTML files when you release.
 - **Class names used by JS** (`.plan`, `.nom-*`, `.conf-*`, `.award-cat-*`, `details.menu`, `data-*` hooks) are part of the contract with the scripts; rename them in the CSS, HTML and JS together.
