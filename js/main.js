@@ -1,18 +1,15 @@
-/* Maharashtra Times Swasthya Sangam 2027 — shared by both
-   /timeslanguages/mt-health (Summit, register form) and
-   /timeslanguages/mt-health/award (Awards, nominate form).
+/* Maharashtra Times Swasthya Sangam 2027: behaviour shared by index.html
+   (Summit, register form) and awards.html (Awards, enquiry form).
 
-   No payment/product and no GRX/Meta instrumentation for this event (free
-   registration + nomination only) — see docs/new-event-integration.md,
-   sections 2/4/5/6/7 are intentionally not implemented here. The only
-   integrations in scope are: ?env=stg staging support, mobile-OTP login,
-   and the two real EventHub forms via public/assets/tfm/eventFormRenderer.js. */
+   No GRX/Meta instrumentation for this event. The integrations in scope are
+   mobile-OTP login and the EventHub forms rendered by
+   https://timeslanguages.in/assets/tfm/eventFormRenderer.js. */
 (function () {
   "use strict";
 
   /* ── Environment ──────────────────────────────────────────
-     window.isProdEnv/window.constants are set inline in <head>, before
-     this script, by both templates (per docs/new-event-integration.md §1). */
+     window.isProdEnv / window.constants come from js/config.js, which both
+     pages load before this script. */
   var IS_PROD_ENV = String(window.isProdEnv) === "true";
   var ENV = (window.constants && window.constants.envDetails &&
     window.constants.envDetails[IS_PROD_ENV ? "production" : "testing"]) || {};
@@ -90,6 +87,66 @@
         event.clientY < rect.top || event.clientY > rect.bottom)) closeEnquiry();
     });
     if (window.location.hash === "#enquire") openEnquiry();
+  }
+
+  /* ── Partner enquiry dialog (Summit page) ──────────────────
+     TODO(backend): no EventHub form code for partnerships yet. Until one
+     exists this form validates in the browser and shows the thank-you
+     message; nothing is sent. */
+  var partnerDlg = document.getElementById("partner-dialog");
+  var partnerForm = document.getElementById("mt-health-partner");
+  if (partnerDlg && partnerForm) {
+    var partnerFields = partnerForm.querySelector(".efr-fields");
+    var partnerSubmit = partnerForm.querySelector("button[type=submit]");
+    var partnerHelp = partnerForm.querySelector(".pf-help");
+    var partnerDone = partnerForm.querySelector("[data-form-success]");
+
+    var setPartnerDone = function (done) {
+      partnerFields.hidden = done;
+      partnerSubmit.hidden = done;
+      partnerHelp.hidden = done;
+      partnerDone.hidden = !done;
+    };
+
+    document.addEventListener("click", function (event) {
+      if (!event.target.closest("[data-open-partner]")) return;
+      event.preventDefault();
+      if (menu) menu.removeAttribute("open");
+      partnerDlg.showModal();
+      document.documentElement.classList.add("modal-open");
+    });
+    partnerDlg.addEventListener("click", function (event) {
+      if (event.target.closest("[data-close]") || event.target === partnerDlg) partnerDlg.close();
+    });
+    partnerDlg.addEventListener("close", function () {
+      document.documentElement.classList.remove("modal-open");
+      if (!partnerDone.hidden) {
+        partnerForm.reset();
+        setPartnerDone(false);
+      }
+    });
+    partnerForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var firstInvalid = null;
+      partnerForm.querySelectorAll("[required]").forEach(function (field) {
+        var valid = field.checkValidity();
+        field.closest(".efr-field").querySelector(".efr-error").hidden = valid;
+        field.setAttribute("aria-invalid", String(!valid));
+        if (!valid && !firstInvalid) firstInvalid = field;
+      });
+      if (firstInvalid) return firstInvalid.focus();
+      setPartnerDone(true);
+    });
+  }
+
+  /* ── Sticky action bar (phones and tablets) ────────────────
+     Slides in once the hero has scrolled out of view. */
+  var actionBar = document.querySelector("[data-mbar]");
+  var hero = document.querySelector(".hero-lite");
+  if (actionBar && hero && "IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      actionBar.classList.toggle("is-on", !entries[0].isIntersecting);
+    }).observe(hero);
   }
 
   /* ── Label clicks stay inside their own form ───────────────

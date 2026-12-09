@@ -26,21 +26,19 @@
   // The payment-status dialog only exists on the Awards page.
   if (!dlg || !conf) return;
 
-  /* ── Environment ─────────────────────────────────────────── */
-  var IS_PROD_ENV = String(window.isProdEnv) === "true";
-  var ENV = (window.constants && window.constants.envDetails &&
-    window.constants.envDetails[IS_PROD_ENV ? "production" : "testing"]) || {};
-  var PAYMENT = (ENV.paymentConfig && ENV.paymentConfig.mt_health) || {};
-  var LANGAPI_BASE = PAYMENT.langapiBaseURL || ENV.langapiBaseURL || "";
-  var GATEWAY_BASE = PAYMENT.apiBaseURL || ENV.apiBaseURL || "";
-  var MERCHANT_CODE = PAYMENT.merchantKey || PAYMENT.mcode || ENV.merchantKey || "";
+  /* ── Environment (shared with the Summit tickets: js/payment.js) ── */
+  var PAY = window.MTPay;
+  var ENV = PAY.env.raw;
+  var LANGAPI_BASE = PAY.env.langapiBase;
+  var GATEWAY_BASE = PAY.env.gatewayBase;
+  var MERCHANT_CODE = PAY.env.merchantCode;
   var FORM_CODE = "maharashtra-s-health-award";
   var CHECKOUT_KEY = "mt_health_pending_checkout";
   var PAYMENT_RETURN_PARAMS = ["status", "paymentStatus", "payment_status", "paymentReferenceID",
     "paymentReferenceId", "payment_reference_id", "pcode", "productCode", "ccode", "amount"];
 
   /* ── Helpers ─────────────────────────────────────────────── */
-  function inr(n) { return "₹" + Math.round(Number(n) || 0).toLocaleString("en-IN"); }
+  var inr = PAY.inr;
   function fill(root, key, text) {
     var node = root.querySelector('[data-fill="' + key + '"]');
     if (node) node.textContent = text;
@@ -58,35 +56,10 @@
     return (response && response.data && response.data.submission_id) ||
       (response && (response.submission_id || response.id || response._id)) || "";
   }
-  function phoneDigits(value) { return String(value || "").replace(/\D/g, "").slice(-10); }
+  var phoneDigits = PAY.phoneDigits;
 
   /* ── Plans: prices from the product API ──────────────────── */
-  // The API answers errors with HTTP 200 (E007), so the body is validated.
-  function fetchProduct(code) {
-    if (!code || !LANGAPI_BASE) return Promise.reject(new Error("Payment is not configured."));
-    var url = LANGAPI_BASE + "/payment/get-product-details?pcode=" + encodeURIComponent(code) +
-      "&mcode=" + encodeURIComponent(MERCHANT_CODE);
-    return fetch(url, { headers: { Accept: "application/json" } }).then(function (response) {
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      return response.json();
-    }).then(function (data) {
-      var details = data && (data.data || data);
-      var total = Number(details && (details._sale_price != null ? details._sale_price : details.final_billing_amount));
-      if (!details || details.product_code !== code || details.currency !== "INR" || !(total > 0)) {
-        throw new Error("Price unavailable.");
-      }
-      var base = Number(details._sale_price_without_gst) || Number(details.product_amount_without_gst) || 0;
-      return {
-        code: code,
-        productName: details.product_name || "",
-        base: base,
-        list: Number(details.product_amount_without_gst) || base,
-        gst: Number(details._gst_amount) || Math.max(0, total - base),
-        total: total,
-        couponCode: String(details._coupon_code || "").trim(),
-      };
-    });
-  }
+  var fetchProduct = PAY.fetchProduct;
 
   var planSelect = document.getElementById("nom-plan");
   var plans = {};
@@ -147,6 +120,10 @@
     }).then(function () { renderPlan(plan); });
   }
   Object.keys(plans).forEach(function (id) { loadPlan(plans[id]); });
+  // Features and the popular badge come from the products API.
+  PAY.fetchCatalog().then(function (catalog) {
+    Object.keys(plans).forEach(function (id) { PAY.applyListing(plans[id].card, catalog[plans[id].code]); });
+  });
 
   /* ── Dialog open/close ───────────────────────────────────── */
   var form = dlg.querySelector("form");
